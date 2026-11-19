@@ -2,6 +2,12 @@
 
 在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）原生聊天输入区增加“自动”开关，按当前请求和前文，从用户勾选的模型中选择模型与推理强度。保留原生发送按钮、快捷键、消息队列和会话历史。
 
+## 实机效果
+
+![DSH 原生输入区中的自动模型开关、当前模型与推理强度](./docs/images/auto-model-switch.png)
+
+“自动”开关位于原生模型选择器左侧。图中为关闭状态；开启后，发送消息时会在已勾选的模型中自动选择模型与推理强度。
+
 ## 安装
 
 需要 Node.js、pnpm，以及满足 [package.json](./package.json) 中 `engines.dsh` 约束的 DSH。克隆源码后构建安装包：
