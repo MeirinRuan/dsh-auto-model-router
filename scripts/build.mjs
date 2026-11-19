@@ -1,0 +1,18 @@
+import {readFile, writeFile, mkdir, copyFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {dirname, resolve} from 'node:path';
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const files = ['host.mjs', 'routing.mjs', 'client.js'];
+const digest = createHash('sha256');
+for (const file of files) digest.update(await readFile(resolve(root, 'src', file))).update('\0');
+const hash = digest.digest('hex').slice(0,16), generation = `dist/host-${hash}`;
+await mkdir(resolve(root, generation), {recursive:true});
+for (const file of files) await copyFile(resolve(root, 'src', file), resolve(root, generation, file));
+const packagePath = resolve(root, 'package.json');
+const manifest = JSON.parse(await readFile(packagePath, 'utf8'));
+manifest.exports = {'.':'./src/entry.mjs','./router':'./src/entry.mjs','./router/locale/*.json':'./locale/*.json','./router/icon':'./icon.svg','./client':`./${generation}/client.js`,'./locale/*.json':'./locale/*.json','./icon':'./icon.svg'};
+manifest.files = [generation,'src/entry.mjs','src/config.mjs','locale','icon.svg','README.md','cordis.patch.yml'];
+await writeFile(packagePath,JSON.stringify(manifest,null,2)+'\n');
+await writeFile(resolve(root,'cordis.patch.yml'),`- insert:\n    - id: auto-model-router\n      name: '@local/dsh-auto-model-router'\n      config:\n        models: []\n        runtime: '../${generation}/host.mjs'\n`);
+console.log(JSON.stringify({module:'@local/dsh-auto-model-router',generation}));
