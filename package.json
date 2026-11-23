@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-auto-model-router",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -14,7 +14,7 @@
   "type": "module",
   "description": "Automatically choose a model and reasoning effort from the native DSH chat composer",
   "engines": {
-    "dsh": "0.2.2-rc.2 || 0.2.2-rc.3"
+    "dsh": "0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.3-alpha.2"
   },
   "exports": {
     ".": "./src/entry.mjs",
