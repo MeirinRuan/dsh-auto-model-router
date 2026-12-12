@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-auto-model-router",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -14,21 +14,22 @@
   "type": "module",
   "description": "Automatically choose a model and reasoning effort from the native DSH chat composer",
   "engines": {
-    "dsh": "0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.3-alpha.2 || 0.2.3-alpha.4"
+    "dsh": "0.2.2-rc.2 || 0.2.2-rc.3 || 0.2.3-alpha.2 || 0.2.3-alpha.4 || >=0.3.0-0 <0.4.0-0"
   },
   "exports": {
     ".": "./src/entry.mjs",
     "./router": "./src/entry.mjs",
     "./router/locale/*.json": "./locale/*.json",
     "./router/icon": "./icon.svg",
-    "./client": "./dist/host-37cc24389251d878/client.js",
+    "./client": "./dist/host-c20a593f975bc154/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
-    "dist/host-37cc24389251d878",
+    "dist/host-c20a593f975bc154",
     "src/entry.mjs",
     "src/config.mjs",
+    "src/runtime.mjs",
     "locale",
     "icon.svg",
     "README.md",

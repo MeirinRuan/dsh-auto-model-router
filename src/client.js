@@ -201,7 +201,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.commands', 'remote.session', 'remote.pluginManager', 'configForms'],
+      inject: ['slots', 'locale', 'remote', 'remote.commands', 'remote.models', 'remote.pluginManager', 'configForms'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, dictionaries), 'auto-model-router: locale');
 
@@ -227,7 +227,7 @@ window.__ModuleLoader__.load({
             setCatalogLoading(true);
             setCatalogError('');
             try {
-              const next = decodeCatalog(await ctx.remote.session.modelCatalog(), t);
+              const next = decodeCatalog(await ctx.remote.models.catalog(), t);
               if (alive.current && generation === catalogGeneration.current) setCatalog(next);
             } catch (failure) {
               if (alive.current && generation === catalogGeneration.current) {
