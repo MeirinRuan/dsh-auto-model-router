@@ -1,1 +1,1 @@
-export const defaultRuntime = "../dist/host-c20a593f975bc154/host.mjs";
+export const defaultRuntime = "../dist/host-aaa7b7c595ea9203/host.mjs";

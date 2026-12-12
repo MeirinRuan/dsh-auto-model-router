@@ -3,4 +3,4 @@
       name: '@local/dsh-auto-model-router'
       config:
         models: []
-        runtime: '../dist/host-c20a593f975bc154/host.mjs'
+        runtime: '../dist/host-aaa7b7c595ea9203/host.mjs'

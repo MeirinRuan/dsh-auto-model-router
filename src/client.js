@@ -29,8 +29,9 @@ window.__ModuleLoader__.load({
         settingsEmpty: '尚未选择模型。勾选并保存后才能自动路由，不会默认启用全部模型。',
         settingsSelected: '已选 {count} 个模型',
         refresh: '刷新列表',
+        retryCatalog: '重试加载模型',
+        selectedTitle: '已选模型',
         refreshing: '正在刷新…',
-        retry: '重试',
         catalogLoading: '正在读取 DSH 模型目录…',
         catalogEmpty: 'DSH 当前没有可列出的模型，请先在模型设置中配置。',
         catalogInvalid: '模型目录返回了无效数据。',
@@ -52,6 +53,7 @@ window.__ModuleLoader__.load({
         cancel: '取消改动',
         saved: '已保存。',
         saveFailed: '保存未被接受，已保留你的选择。取消后可核对最新设置。',
+        saveError: '保存失败，已保留你的选择：{message}',
         staleDraft: '配置已在其他位置更新。请取消改动后核对最新设置。',
       },
       en: {
@@ -77,8 +79,9 @@ window.__ModuleLoader__.load({
         settingsEmpty: 'No models selected. Choose and save models before using automatic routing. The full catalog is never enabled by default.',
         settingsSelected: '{count} models selected',
         refresh: 'Refresh list',
+        retryCatalog: 'Retry loading models',
+        selectedTitle: 'Selected models',
         refreshing: 'Refreshing…',
-        retry: 'Retry',
         catalogLoading: 'Reading the DSH model catalog…',
         catalogEmpty: 'DSH currently lists no models. Configure a model in Settings first.',
         catalogInvalid: 'The model catalog returned invalid data.',
@@ -100,6 +103,7 @@ window.__ModuleLoader__.load({
         cancel: 'Cancel changes',
         saved: 'Saved.',
         saveFailed: 'The save was not accepted. Your choices are retained. Cancel to review the latest settings.',
+        saveError: 'Could not save. Your choices are retained: {message}',
         staleDraft: 'The configuration changed elsewhere. Cancel your changes to review the latest settings.',
       },
     };
@@ -163,7 +167,6 @@ window.__ModuleLoader__.load({
       auto: 'purposeAuto', light: 'purposeLight', general: 'purposeGeneral',
       vision: 'purposeVision', expert: 'purposeExpert',
     };
-    const EMPTY_FORM = { status: 'loading', value: undefined, revision: undefined, writable: false };
     const modelKey = model => JSON.stringify([model.provider, model.model]);
     const readModels = value => Array.isArray(value?.models)
       ? value.models.map(item => ({ provider: item.provider, model: item.model, purpose: item.purpose || 'auto' }))
@@ -190,18 +193,8 @@ window.__ModuleLoader__.load({
       return t('noEfforts');
     }
 
-    // The bundle page does not currently pass ConfigPageForm, unlike row/item
-    // pages. Native settings use the declared rowId (Entry.options.id), while
-    // entryId includes the Loader ancestry. Use the owning row's declared key.
-    function configurationEntry(bundles, t) {
-      const bundle = bundles.find(item => item.name === PACKAGE);
-      const row = bundle?.rows?.find(item => item.rowId === 'auto-model-router');
-      if (!row?.rowId) throw new Error(t('settingsUnavailable'));
-      return row.rowId;
-    }
-
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.commands', 'remote.models', 'remote.pluginManager', 'configForms'],
+      inject: ['slots', 'locale', 'remote', 'remote.commands', 'remote.models', 'configForms'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, dictionaries), 'auto-model-router: locale');
 
@@ -276,7 +269,7 @@ window.__ModuleLoader__.load({
                 setMessage(t('saved'));
               } else setError(t('saveFailed'));
             } catch (failure) {
-              if (alive.current) setError(failure instanceof Error ? failure.message : String(failure));
+              if (alive.current) setError(t('saveError', { message: failure instanceof Error ? failure.message : String(failure) }));
             } finally {
               savingRef.current = false;
               if (alive.current) setSaving(false);
@@ -306,7 +299,7 @@ window.__ModuleLoader__.load({
             h('style', null, css),
             h('div', { className: 'dsh-auto-router-settings__head' },
               h('h4', null, t('settingsTitle')),
-              h('button', { type: 'button', className: 'dsh-auto-router-settings__button', disabled: catalogLoading, onClick: () => { void loadCatalog(); } }, t(catalogLoading ? 'refreshing' : 'refresh'))),
+              h('button', { type: 'button', className: 'dsh-auto-router-settings__button', disabled: catalogLoading, onClick: () => { void loadCatalog(); } }, t(catalogLoading ? 'refreshing' : catalogError ? 'retryCatalog' : 'refresh'))),
             h('p', { className: 'dsh-auto-router-settings__hint' }, t('settingsHelp')),
             form.state.status === 'loading' ? h('p', { role: 'status' }, t('settingsLoading')) : null,
             form.state.status === 'unavailable' ? h('p', { className: 'dsh-auto-router-settings__error', role: 'status' }, t('settingsUnavailable')) : null,
@@ -320,7 +313,7 @@ window.__ModuleLoader__.load({
               h('legend', { title: group.id }, group.name || group.id),
               group.models.map(model => renderModel(group.id, model)))),
             missing.length > 0 ? h('fieldset', { className: 'dsh-auto-router-settings__group' },
-              h('legend', null, t('missingTitle')),
+              h('legend', null, t(catalog ? 'missingTitle' : 'selectedTitle')),
               missing.map(item => renderModel(item.provider, { id: item.model, name: item.provider + '/' + item.model }, true))) : null,
             h('div', { className: 'dsh-auto-router-settings__actions' },
               h('button', { type: 'submit', className: 'dsh-auto-router-settings__button dsh-auto-router-settings__button--primary', disabled: !editable || !dirty || stale }, t(saving ? 'saving' : 'save')),
@@ -331,34 +324,12 @@ window.__ModuleLoader__.load({
         }
 
         function NativeSettingsResolver({ t }) {
-          const [resolved, setResolved] = React.useState(null);
-          const [error, setError] = React.useState('');
-          const [retry, setRetry] = React.useState(0);
-          React.useEffect(() => {
-            let active = true;
-            setError('');
-            void (async () => {
-              try {
-                const response = await ctx.remote.pluginManager.listBundles();
-                if (!response.ok) throw new Error(response.error?.message || t('settingsUnavailable'));
-                const entryId = configurationEntry(response.value, t);
-                const controller = ctx.configForms.get(entryId);
-                if (active) setResolved({ entryId, controller });
-              } catch (failure) {
-                if (active) setError(failure instanceof Error ? failure.message : String(failure));
-              }
-            })();
-            return () => { active = false; };
-          }, [retry, t]);
-          const controller = resolved?.controller;
-          const subscribe = React.useCallback(listener => controller ? controller.subscribe(listener) : () => {}, [controller]);
-          const getSnapshot = React.useCallback(() => controller ? controller.getSnapshot() : EMPTY_FORM, [controller]);
+          // The settings namespace is the declared row ID, not the Loader's qualified ID.
+          const controller = ctx.configForms.get('auto-model-router');
+          const subscribe = React.useCallback(listener => controller.subscribe(listener), [controller]);
+          const getSnapshot = React.useCallback(() => controller.getSnapshot(), [controller]);
           const state = React.useSyncExternalStore(subscribe, getSnapshot);
-          if (error) return h('div', { className: 'dsh-auto-router-settings' }, h('style', null, css),
-            h('p', { className: 'dsh-auto-router-settings__error', role: 'alert' }, error),
-            h('button', { type: 'button', className: 'dsh-auto-router-settings__button', onClick: () => { setRetry(value => value + 1); } }, t('retry')));
-          if (!controller) return h('p', { role: 'status' }, t('settingsLoading'));
-          return h(ModelSettingsEditor, { key: resolved.entryId, t,
+          return h(ModelSettingsEditor, { t,
             form: { state, mutate: (ops, revision) => controller.mutate(ops, revision) } });
         }
 

@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-auto-model-router",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -21,12 +21,12 @@
     "./router": "./src/entry.mjs",
     "./router/locale/*.json": "./locale/*.json",
     "./router/icon": "./icon.svg",
-    "./client": "./dist/host-c20a593f975bc154/client.js",
+    "./client": "./dist/host-aaa7b7c595ea9203/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
-    "dist/host-c20a593f975bc154",
+    "dist/host-aaa7b7c595ea9203",
     "src/entry.mjs",
     "src/config.mjs",
     "src/runtime.mjs",
